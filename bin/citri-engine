@@ -19,7 +19,7 @@ parser = OptionParser.new do |opts|
                 "One-shot generation with timings, for benchmarks and profiling. To serve, use citri -e Qwen4/RX7900XTX."
   opts.on('--model PATH', 'Target GGUF (first shard, required)') { |path| model = path }
   opts.on('--context-size N', Integer, 'Context capacity in tokens (default 262144)') { |n| context_size = n }
-  opts.on('--gpu INDEX', Integer, 'Vulkan GPU index (default: an RX 7900 XTX, else another RDNA3 Radeon)') do |index|
+  opts.on('--gpu INDEX', Integer, 'Vulkan GPU index (default: an RX 7900 XTX, else another RDNA3 or RDNA4 Radeon)') do |index|
     raise OptionParser::InvalidArgument, 'GPU index must be nonnegative' if index.negative?
     gpu_index = index
   end

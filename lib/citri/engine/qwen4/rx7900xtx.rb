@@ -11,7 +11,7 @@ class Citri::Engine::Qwen4::RX7900XTX
     {
       '-m, --model SPEC' => "#{Models::PRESETS.keys.join(' or ')}, downloaded from the Hugging Face Hub, or the first shard of a local GGUF (default #{Models::DEFAULT})",
       '--context-size N' => 'Context capacity in tokens (default 262144)',
-      '--gpu INDEX' => 'Vulkan GPU index (default: an RX 7900 XTX, else another RDNA3 Radeon)',
+      '--gpu INDEX' => 'Vulkan GPU index (default: an RX 7900 XTX, else another RDNA3 or RDNA4 Radeon)',
       '--draft FILE' => 'Use this Q8_0 or BF16 DFlash2 drafter (default: the preset\'s, gufo-org\'s BF16)',
       '--disable-draft' => 'Decode without a drafter',
       '--mmproj FILE' => 'Accept images, encoded with this vision projector GGUF (default: the preset\'s)',

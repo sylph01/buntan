@@ -17,6 +17,12 @@ At commit `595609a`, Citri achieved the following throughput (tokens/s) with 65,
 
 This repository is the `Qwen4/RX7900XTX` engine of Citri. The `citri` command, its OpenAI-compatible server and the chat UI come from the [citri core repository](https://github.com/kazuho/citri).
 
+## RDNA4 support
+
+This fork also runs on RDNA4 (Navi 48: RX 9070 XT, Radeon AI PRO R9700). RDNA4 lays out cooperative-matrix fragments differently from RDNA3: an A or B fragment holds 8 k values per lane instead of 16 repeated ones, and accumulator element `e` of lane `n` holds row `e+8*(n/16)` instead of `2*e+n/16`. Kernels that fill or read fragments by element therefore produce wrong results on RDNA4 if they assume the RDNA3 layout, without any error. [`shaders/wmma_layout.glsl`](shaders/wmma_layout.glsl) describes both layouts. Specialization constant 7 selects one when each pipeline is built. [`diagnostics/coopmat-layout`](diagnostics/coopmat-layout) measures the layout on the installed GPU.
+
+Citri picks the layout from the device name. Set `CITRI_WMMA=gfx11` or `CITRI_WMMA=gfx12` to override it. The RDNA4 kernels come from [gdexkarma/citron](https://github.com/gdexkarma/citron/tree/rdna4).
+
 ## Install Using Gem
 
 Installing the gem builds the engine. It needs Ruby 3.2 or later with its development headers, Git and Git LFS, CMake, GNU Make, C and C++ compilers with OpenMP, Vulkan headers and loader, `glslc` from shaderc 2025.2 or later, SPIR-V Tools and `unzip`.
