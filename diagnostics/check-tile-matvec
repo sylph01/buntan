@@ -154,9 +154,10 @@ tensors = model.tensors.values.select do |tensor|
     [2048, 4096].include?(tensor.dims.first) && tensor.dims.last >= 2048 &&
     Citri::Engine::Qwen4::RX7900XTX::Qwen4::BACKBONE_MATRIX_FORMATS.include?(Citri::Engine::Qwen4::RX7900XTX::Qwen4::TILES.dig(tensor.type, 0))
 end
-tensors.uniq { |t| [t.type, t.dims.first] }.each do |tensor|
+kernels = {'qwen4_backbone_wmma'=>128, 'qwen4_backbone_wide'=>256}
+tensors.uniq { |t| [t.type, t.dims.first] }.product(kernels.to_a).each do |tensor,(kernel,tokens)|
   cols = tensor.dims.first
-  rows = tokens = 128
+  rows = 128
   weight_bytes = rows * weights.row_size(tensor)
   qx = weight_bytes / 4
   reference = qx + tokens * (cols / 32) * 10
@@ -164,7 +165,7 @@ tensors.uniq { |t| [t.type, t.dims.first] }.each do |tensor|
   format = Citri::Engine::Qwen4::RX7900XTX::Qwen4::TILES.fetch(tensor.type).first
   vk.open((matrix + tokens * rows) * 4, File.join(build, 'prepare.spv')) do |ctx, arena|
     packed = File.binread(File.join(build, 'qwen4_projection_prompt.spv'))
-    tiled = File.binread(File.join(build, 'qwen4_backbone_wmma.spv'))
+    tiled = File.binread(File.join(build, "#{kernel}.spv"))
     variant = [format, 0].pack('L2')
     vk.check(vk.add_variant(ctx, packed, packed.bytesize, 2, variant))
     vk.check(vk.add_wave32_variant(ctx, tiled, tiled.bytesize, 2, variant))
@@ -185,6 +186,6 @@ tensors.uniq { |t| [t.type, t.dims.first] }.each do |tensor|
     a, b = [reference, matrix].map { |offset| arena[offset * 4, rows * tokens * 4].unpack('e*') }
     error = Math.sqrt(a.zip(b).sum { |x, y| (x - y)**2 } / a.sum { |x| x*x })
     abort "#{tensor.name}: matrix relative L2 #{error}" unless error < 0.001 && b.first(rows).all?(&:zero?)
-    puts "#{tensor.type} x #{cols} backbone matrix relative L2 #{error}"
+    puts "#{tensor.type} x #{cols} #{kernel} relative L2 #{error}"
   end
 end
